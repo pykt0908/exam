@@ -1163,8 +1163,8 @@
             });
 
             // Anti-Cheating & Fullscreen Enforcement
-            var forceFullscreen = {{ $exam->force_fullscreen ? 'true' : 'false' }};
-            var maxFocusEscapes = {{ $exam->max_focus_escapes }};
+            var forceFullscreen = {{ config('exam.enforce_focus_escapes', false) && $exam->force_fullscreen ? 'true' : 'false' }};
+            var maxFocusEscapes = {{ config('exam.enforce_focus_escapes', false) ? (int)$exam->max_focus_escapes : 0 }};
             // Load persisted count from server so refresh does NOT reset it
             var focusEscapeCount = {{ $attempt->focus_escape_count ?? 0 }};
             var isSubmitted = false;

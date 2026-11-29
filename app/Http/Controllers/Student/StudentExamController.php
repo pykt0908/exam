@@ -262,7 +262,9 @@ class StudentExamController extends Controller
         $isInitialEntry = session()->pull('exam_just_started_' . $attempt->id, false);
         $wasRefreshed = false;
 
-        if (!$isInitialEntry && $exam->max_focus_escapes > 0) {
+        $enforceFocusEscapes = config('exam.enforce_focus_escapes', false);
+
+        if ($enforceFocusEscapes && !$isInitialEntry && $exam->max_focus_escapes > 0) {
             $lastAjaxEscape = session('last_ajax_focus_escape_at_' . $attempt->id, 0);
             // If an AJAX focus escape was already recorded within the last 3 seconds (e.g. from pagehide/visibilitychange right before reload), avoid double-counting
             if (now()->timestamp - $lastAjaxEscape >= 3) {
@@ -272,8 +274,8 @@ class StudentExamController extends Controller
             $wasRefreshed = true;
         }
 
-        // If focus escape limit exceeded, auto-submit
-        if ($exam->max_focus_escapes > 0 && $attempt->focus_escape_count >= $exam->max_focus_escapes) {
+        // If focus escape limit exceeded, auto-submit (Bypassed when enforce_focus_escapes is false)
+        if ($enforceFocusEscapes && $exam->max_focus_escapes > 0 && $attempt->focus_escape_count >= $exam->max_focus_escapes) {
             return $this->submit($attempt);
         }
 
@@ -542,6 +544,14 @@ class StudentExamController extends Controller
                     'reason' => $reason
                 ], 403);
             }
+        }
+
+        $enforceFocusEscapes = config('exam.enforce_focus_escapes', false);
+        if (!$enforceFocusEscapes) {
+            return response()->json([
+                'success' => true,
+                'focus_escape_count' => $attempt->focus_escape_count,
+            ]);
         }
 
         $lastAjax = session('last_ajax_focus_escape_at_' . $attempt->id, 0);

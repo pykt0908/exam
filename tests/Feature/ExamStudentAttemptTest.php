@@ -355,6 +355,7 @@ class ExamStudentAttemptTest extends TestCase
 
     public function test_refreshing_exam_counts_as_focus_escape_and_shows_warning()
     {
+        config(['exam.enforce_focus_escapes' => true]);
         $this->exam->update(['max_focus_escapes' => 2]);
 
         // 1. Student starts exam from lobby
@@ -390,6 +391,7 @@ class ExamStudentAttemptTest extends TestCase
 
     public function test_refresh_does_not_double_count_with_ajax_escape()
     {
+        config(['exam.enforce_focus_escapes' => true]);
         $this->exam->update(['max_focus_escapes' => 3]);
 
         // 1. Student starts exam from lobby
@@ -415,6 +417,32 @@ class ExamStudentAttemptTest extends TestCase
         $refresh1->assertViewHas('wasRefreshed', true);
         // It should still be 1 (NOT 2!)
         $this->assertEquals(1, $attempt->fresh()->focus_escape_count);
+    }
+
+    public function test_focus_escape_auto_submit_is_disabled_by_default()
+    {
+        $this->exam->update(['max_focus_escapes' => 1]);
+
+        $this->actingAs($this->student)
+            ->post(route('student.exam.start', $this->exam->id));
+
+        $attempt = ExamAttempt::where('user_id', $this->student->id)->where('exam_id', $this->exam->id)->first();
+
+        // 1. Initial take
+        $this->actingAs($this->student)
+            ->get(route('student.exam.take', [$this->exam->id, $attempt->id]));
+
+        // 2. Multiple reloads should NOT auto-submit or increment count
+        $refresh1 = $this->actingAs($this->student)
+            ->get(route('student.exam.take', [$this->exam->id, $attempt->id]));
+        $refresh1->assertStatus(200);
+
+        $refresh2 = $this->actingAs($this->student)
+            ->get(route('student.exam.take', [$this->exam->id, $attempt->id]));
+        $refresh2->assertStatus(200);
+
+        $this->assertEquals(0, $attempt->fresh()->focus_escape_count);
+        $this->assertEquals('in_progress', $attempt->fresh()->status);
     }
 
     public function test_student_can_retake_expired_exam_when_eligible()
