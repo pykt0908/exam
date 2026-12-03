@@ -196,7 +196,7 @@
                                                 <span class="text-warning font-weight-bold"><i
                                                         class="fas fa-clock mr-1"></i>รอตรวจข้อเขียน</span>
                                             @elseif($hasPassed && $extraAttempts === 0)
-                                                <span class="text-success font-weight-bold">สอบผ่านแล้ว</span>
+                                                <span class="text-success font-weight-bold">สอบแล้ว</span>
                                             @elseif($exam->isUpcoming())
                                                 <span class="text-warning font-weight-bold">ยังไม่ถึงเวลาสอบ</span>
                                             @elseif($canRetake)
@@ -354,7 +354,7 @@
                                             <span class="text-warning font-weight-bold text-sm"><i
                                                     class="fas fa-clock mr-1"></i>รอตรวจข้อเขียน</span>
                                         @elseif($hasPassed && $extraAttempts === 0)
-                                            <span class="text-success font-weight-bold text-sm">สอบผ่านแล้ว</span>
+                                            <span class="text-success font-weight-bold text-sm">สอบแล้ว</span>
                                         @elseif($exam->isUpcoming())
                                             <span class="text-warning font-weight-bold text-sm">ยังไม่ถึงเวลาสอบ</span>
                                         @elseif($canRetake)

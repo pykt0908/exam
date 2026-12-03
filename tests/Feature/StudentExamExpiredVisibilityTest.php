@@ -147,6 +147,7 @@ class StudentExamExpiredVisibilityTest extends TestCase
         $response = $this->actingAs($this->student)->get(route('student.dashboard'));
         $response->assertStatus(200);
         $response->assertSee('สอบเก็บคะแนนที่ผ่านแล้ว');
-        $response->assertSee('สอบผ่านแล้ว');
+        $response->assertSee('สอบแล้ว');
+        $response->assertDontSee('สอบผ่านแล้ว');
     }
 }
