@@ -142,15 +142,19 @@ class Exam extends Model
 
     public function getCreatorNameAttribute(): string
     {
-        // 1. First check if there is a submit action in approval logs
+        $teachers = $this->subject ? $this->subject->teachers : collect();
+
+        // 1. If submitted by a teacher assigned to this subject (or subject has no assigned teacher), show submitter
         $submitLog = $this->approvalLogs->firstWhere('action', 'submitted');
         if ($submitLog && $submitLog->user) {
-            return $submitLog->user->name;
+            if ($teachers->isEmpty() || $teachers->contains('id', $submitLog->user->id)) {
+                return $submitLog->user->name;
+            }
         }
 
-        // 2. Check teachers assigned to the subject
-        if ($this->subject && $this->subject->teachers->isNotEmpty()) {
-            return $this->subject->teachers->pluck('name')->implode(', ');
+        // 2. Otherwise use teachers assigned to the subject (e.g. when admin submitted on behalf of teacher)
+        if ($teachers->isNotEmpty()) {
+            return $teachers->pluck('name')->implode(', ');
         }
 
         return '-';

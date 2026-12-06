@@ -101,8 +101,11 @@ class SubjectController extends Controller
             $examsQuery->where(function($eq) use ($selectedTeacherId) {
                 $eq->whereHas('subject.teachers', function($tq) use ($selectedTeacherId) {
                     $tq->where('users.id', $selectedTeacherId);
-                })->orWhereHas('approvalLogs', function($lq) use ($selectedTeacherId) {
-                    $lq->where('action', 'submitted')->where('user_id', $selectedTeacherId);
+                })->orWhere(function($oq) use ($selectedTeacherId) {
+                    $oq->whereDoesntHave('subject.teachers')
+                       ->whereHas('approvalLogs', function($lq) use ($selectedTeacherId) {
+                           $lq->where('action', 'submitted')->where('user_id', $selectedTeacherId);
+                       });
                 });
             });
         }

@@ -243,4 +243,35 @@ class ExamFilterTest extends TestCase
         $response->assertDontSee('name="teacher_id"', false);
         $response->assertDontSee('name="department_id"', false);
     }
+
+    public function test_admin_submitting_exam_on_behalf_of_teacher_keeps_teacher_as_creator()
+    {
+        // Admin submits exam1 (which belongs to subject1 taught by teacher1)
+        ExamApprovalLog::create([
+            'exam_id' => $this->exam1->id,
+            'user_id' => $this->admin->id,
+            'stage' => 'submit',
+            'action' => 'submitted',
+            'comment' => 'แอดมินกดส่งขออนุมัติแทนครู',
+        ]);
+
+        $exam = $this->exam1->fresh(['subject.teachers', 'approvalLogs.user']);
+
+        // creator_name should still be teacher1, not admin
+        $this->assertEquals($this->teacher1->name, $exam->creator_name);
+
+        // Filtering by admin should NOT include teacher1's exam
+        $response = $this->actingAs($this->admin)->get(route('admin.exams.index', [
+            'teacher_id' => $this->admin->id,
+        ]));
+        $response->assertStatus(200);
+        $response->assertDontSee('สอบกลางภาคภาษาไทย');
+
+        // Filtering by teacher1 SHOULD still include teacher1's exam
+        $responseTeacher = $this->actingAs($this->admin)->get(route('admin.exams.index', [
+            'teacher_id' => $this->teacher1->id,
+        ]));
+        $responseTeacher->assertStatus(200);
+        $responseTeacher->assertSee('สอบกลางภาคภาษาไทย');
+    }
 }
