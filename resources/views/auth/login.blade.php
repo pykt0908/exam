@@ -236,6 +236,7 @@
             </div>
         </div>
     </div>
+    @include('partials.inapp_browser_guard')
 @stop
 
 @section('adminlte_js')
@@ -279,7 +280,7 @@
     // Prevent any touchmove scroll on body itself
     document.body.addEventListener('touchmove', function(e) {
         // Allow scroll only inside .login-box (in case content overflows on small screens)
-        if (!e.target.closest('.login-box')) {
+        if (!e.target.closest('.login-box') && !e.target.closest('#inappBrowserOverlay')) {
             e.preventDefault();
         }
     }, { passive: false });

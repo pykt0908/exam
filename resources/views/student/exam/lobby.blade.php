@@ -237,6 +237,7 @@
             </form>
         </div>
     </div>
+@include('partials.inapp_browser_guard')
 @stop
 
 @section('js')

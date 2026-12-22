@@ -441,6 +441,7 @@
         </div>
     </div>
 @endif
+@include('partials.inapp_browser_guard')
 @stop
 
 @section('css')
