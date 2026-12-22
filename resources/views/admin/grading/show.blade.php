@@ -156,9 +156,9 @@
                             </div>
                             @if($attempt->focus_escape_count > 0)
                                 <div class="mt-2">
-                                    <span class="text-danger font-weight-bold small" title="ระบบตรวจพบการสลับหน้าจอระหว่างทำข้อสอบ">
-                                        สลับหน้าจอ {{ $attempt->focus_escape_count }} ครั้ง
-                                    </span>
+                                    <button type="button" class="btn btn-xs btn-outline-danger font-weight-bold" data-toggle="modal" data-target="#focusEscapeLogModal" title="คลิกเพื่อดูรายละเอียดเวลาและสาเหตุการออกจากหน้าจอ">
+                                        <i class="fas fa-exclamation-triangle mr-1"></i>สลับหน้าจอ {{ $attempt->focus_escape_count }} ครั้ง (ดูหลักฐาน)
+                                    </button>
                                 </div>
                             @endif
                         </div>
@@ -636,6 +636,86 @@
             </div>
         </div>
     </form>
+
+    @if($attempt->focus_escape_count > 0)
+        <div class="modal fade" id="focusEscapeLogModal" tabindex="-1" role="dialog" aria-labelledby="focusEscapeLogModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg" role="document">
+                <div class="modal-content">
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title font-weight-bold" id="focusEscapeLogModalLabel">
+                            <i class="fas fa-history mr-2"></i>ประวัติการออกจากหน้าจอสอบ ({{ $attempt->user->name }})
+                        </h5>
+                        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body p-3">
+                        <div class="alert alert-light border small mb-3">
+                            <strong>สรุป:</strong> ตรวจพบการออกจากหน้าจอทั้งหมด <strong class="text-danger">{{ $attempt->focus_escape_count }} ครั้ง</strong>
+                            (เกณฑ์ที่ตั้งไว้: {{ $attempt->exam->max_focus_escapes > 0 ? $attempt->exam->max_focus_escapes . ' ครั้ง' : 'ไม่จำกัด' }})
+                        </div>
+                        @php
+                            $escapeLogs = is_array($attempt->focus_escape_logs) ? $attempt->focus_escape_logs : [];
+                        @endphp
+                        @if(count($escapeLogs) > 0)
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-sm table-hover mb-0" style="font-size: 0.9rem;">
+                                    <thead class="thead-light">
+                                        <tr>
+                                            <th class="text-center" style="width: 7%">ครั้งที่</th>
+                                            <th style="width: 22%">เวลาที่เกิดเหตุ</th>
+                                            <th style="width: 36%">ประเภทเหตุการณ์ที่ตรวจพบ</th>
+                                            <th class="text-center" style="width: 15%">ระยะเวลาที่หายไป</th>
+                                            <th style="width: 20%">อุปกรณ์ / เบราว์เซอร์</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($escapeLogs as $idx => $log)
+                                            <tr>
+                                                <td class="text-center font-weight-bold">{{ $idx + 1 }}</td>
+                                                <td class="text-nowrap">
+                                                    {{ !empty($log['at']) ? \Carbon\Carbon::parse($log['at'])->format('d/m/Y H:i:s น.') : '-' }}
+                                                </td>
+                                                <td>
+                                                    <div class="font-weight-bold text-dark">
+                                                        {{ \App\Models\ExamAttempt::focusEscapeEventLabel($log['event'] ?? null) }}
+                                                    </div>
+                                                    @if(!empty($log['visibility_state']))
+                                                        <small class="text-muted">สถานะหน้าจอ: <code>{{ $log['visibility_state'] }}</code></small>
+                                                    @endif
+                                                </td>
+                                                <td class="text-center font-weight-bold">
+                                                    @if(isset($log['duration_seconds']) && $log['duration_seconds'] !== null)
+                                                        @if((int)$log['duration_seconds'] >= 5)
+                                                            <span class="text-danger">{{ $log['duration_seconds'] }} วินาที</span>
+                                                        @elseif((int)$log['duration_seconds'] > 0)
+                                                            <span class="text-warning">{{ $log['duration_seconds'] }} วินาที</span>
+                                                        @else
+                                                            <span class="text-muted">&lt; 1 วินาที</span>
+                                                        @endif
+                                                    @else
+                                                        <span class="text-muted">-</span>
+                                                    @endif
+                                                </td>
+                                                <td class="small text-secondary">{{ $log['device'] ?? '-' }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @else
+                            <div class="text-center text-muted py-4">
+                                ยังไม่มีรายละเอียดประวัติรายครั้ง (อาจเป็นการสอบก่อนเปิดระบบบันทึกประวัติอย่างละเอียด)
+                            </div>
+                        @endif
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary btn-sm font-weight-bold" data-dismiss="modal">ปิดหน้าต่าง</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
 @stop
 
 @section('css')

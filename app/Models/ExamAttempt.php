@@ -9,7 +9,7 @@ class ExamAttempt extends Model
     protected $fillable = [
         'user_id', 'exam_id', 'attempt_number', 'started_at', 'completed_at', 
         'score', 'raw_score', 'total_raw_score', 
-        'total_questions', 'is_passed', 'status', 'grading_status', 'focus_escape_count'
+        'total_questions', 'is_passed', 'status', 'grading_status', 'focus_escape_count', 'focus_escape_logs'
     ];
     protected function casts(): array
     {
@@ -22,7 +22,63 @@ class ExamAttempt extends Model
             'total_raw_score' => 'float',
             'total_questions' => 'integer',
             'is_passed' => 'boolean',
+            'focus_escape_logs' => 'array',
         ];
+    }
+
+    public static function focusEscapeEventLabel(?string $event): string
+    {
+        return match ($event) {
+            'visibility_hidden' => 'สลับแท็บ / สลับไปแอปอื่น / พับจอ',
+            'window_blur' => 'หน้าจอเสีย Focus (อาจคลิกหน้าต่างอื่นหรือมีแจ้งเตือนเด้ง)',
+            'page_refresh' => 'รีเฟรชหน้าจอข้อสอบ',
+            'app_switcher_gesture' => 'ปัดเปิดหน้าสลับแอป (App Switcher)',
+            'background_gap' => 'แอปถูกพักเบื้องหลังเกิน 3.5 วินาที',
+            'focus_lost_poll' => 'หน้าจอไม่ถูกโฟกัสต่อเนื่องเกิน 1.2 วินาที',
+            'fullscreen_exit' => 'ออกจากโหมดเต็มหน้าจอ',
+            default => 'ออกจากหน้าจอข้อสอบ',
+        };
+    }
+
+    public static function parseDeviceFromUserAgent(?string $ua): string
+    {
+        if (!$ua) {
+            return 'ไม่ทราบอุปกรณ์';
+        }
+
+        $os = 'Unknown OS';
+        if (stripos($ua, 'iPad') !== false) {
+            $os = 'iPad';
+        } elseif (stripos($ua, 'iPhone') !== false) {
+            $os = 'iPhone';
+        } elseif (stripos($ua, 'Android') !== false) {
+            $os = 'Android';
+        } elseif (stripos($ua, 'Macintosh') !== false) {
+            $os = 'macOS/iPadOS';
+        } elseif (stripos($ua, 'Windows') !== false) {
+            $os = 'Windows';
+        } elseif (stripos($ua, 'Linux') !== false) {
+            $os = 'Linux';
+        }
+
+        $browser = 'Browser';
+        if (preg_match('/\bLine\//i', $ua)) {
+            $browser = 'LINE In-App';
+        } elseif (preg_match('/\bGSA\//i', $ua)) {
+            $browser = 'Google App';
+        } elseif (preg_match('/FBAN|FBAV|FB_IAB|Messenger/i', $ua)) {
+            $browser = 'Facebook In-App';
+        } elseif (stripos($ua, 'Edg') !== false) {
+            $browser = 'Edge';
+        } elseif (stripos($ua, 'CriOS') !== false || stripos($ua, 'Chrome') !== false) {
+            $browser = 'Chrome';
+        } elseif (stripos($ua, 'Firefox') !== false || stripos($ua, 'FxiOS') !== false) {
+            $browser = 'Firefox';
+        } elseif (stripos($ua, 'Safari') !== false) {
+            $browser = 'Safari';
+        }
+
+        return "{$os} ({$browser})";
     }
 
     public function getAttemptNumberAttribute($value): int

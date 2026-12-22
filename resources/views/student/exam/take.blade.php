@@ -1213,23 +1213,20 @@
                 }
             }
 
-            function handleFocusEscape(reason) {
-                if (isSubmitted || isWarningOpen || isPageUnloading || Date.now() < pageGracePeriodUntil) {
+            var pendingEscapeStartedAt = null;
+
+            function flushPendingEscapeDuration() {
+                if (!pendingEscapeStartedAt) {
                     return;
                 }
-                if (typeof Swal !== 'undefined' && Swal.isVisible()) {
-                    return;
-                }
-                isWarningOpen = true;
-                lastEscapeReason = reason;
+                var awaySeconds = Math.max(0, Math.round((Date.now() - pendingEscapeStartedAt) / 1000));
+                pendingEscapeStartedAt = null;
 
-                // Immediately increment count and show warning modal without waiting for network lag
-                focusEscapeCount++;
-                showFocusEscapeWarning(reason);
-
-                // Persist to database in background (with keepalive: true so iOS suspend does not drop it)
                 var token = "{{ csrf_token() }}";
                 var url = "{{ route('student.exam.focusEscape', $attempt->id) }}";
+                var body = '_token=' + encodeURIComponent(token)
+                    + '&update_duration=1'
+                    + '&duration_seconds=' + encodeURIComponent(awaySeconds);
 
                 if (window.fetch) {
                     fetch(url, {
@@ -1239,7 +1236,65 @@
                             'X-CSRF-TOKEN': token,
                             'X-Requested-With': 'XMLHttpRequest'
                         },
-                        body: '_token=' + encodeURIComponent(token),
+                        body: body,
+                        keepalive: true
+                    }).catch(function() {});
+                } else {
+                    $.ajax({
+                        url: url,
+                        method: "POST",
+                        data: { _token: token, update_duration: 1, duration_seconds: awaySeconds }
+                    });
+                }
+            }
+
+            function handleFocusEscape(reason, eventType, knownDurationSeconds) {
+                if (isSubmitted || isWarningOpen || isPageUnloading || Date.now() < pageGracePeriodUntil) {
+                    return;
+                }
+                if (typeof Swal !== 'undefined' && Swal.isVisible()) {
+                    return;
+                }
+                isWarningOpen = true;
+                lastEscapeReason = reason;
+
+                var evType = eventType || 'unknown';
+                var visState = document.visibilityState || (document.hidden ? 'hidden' : 'visible');
+                if (knownDurationSeconds === undefined || knownDurationSeconds === null) {
+                    pendingEscapeStartedAt = Date.now();
+                } else {
+                    pendingEscapeStartedAt = null;
+                }
+
+                // Immediately increment count and show warning modal without waiting for network lag
+                focusEscapeCount++;
+                showFocusEscapeWarning(reason);
+
+                // Persist to database in background (with keepalive: true so iOS suspend does not drop it)
+                var token = "{{ csrf_token() }}";
+                var url = "{{ route('student.exam.focusEscape', $attempt->id) }}";
+                var payload = {
+                    _token: token,
+                    event: evType,
+                    reason: reason,
+                    visibility_state: visState
+                };
+                if (knownDurationSeconds !== undefined && knownDurationSeconds !== null) {
+                    payload.duration_seconds = knownDurationSeconds;
+                }
+
+                if (window.fetch) {
+                    var bodyParts = Object.keys(payload).map(function(k) {
+                        return encodeURIComponent(k) + '=' + encodeURIComponent(payload[k]);
+                    }).join('&');
+                    fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'X-CSRF-TOKEN': token,
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: bodyParts,
                         keepalive: true
                     }).then(function(res) {
                         return res.json();
@@ -1252,7 +1307,7 @@
                     $.ajax({
                         url: url,
                         method: "POST",
-                        data: { _token: token },
+                        data: payload,
                         success: function(res) {
                             if (res && res.focus_escape_count !== undefined) {
                                 focusEscapeCount = res.focus_escape_count;
@@ -1306,6 +1361,7 @@
                         allowOutsideClick: false,
                         allowEscapeKey: false
                     }).then(() => {
+                        flushPendingEscapeDuration();
                         pageGracePeriodUntil = Date.now() + 1500;
                         isWarningOpen = false;
                         isWarningModalShown = false;
@@ -1372,7 +1428,7 @@
                             if ((isIPad || /iPhone|iPad|iPod/i.test(navigator.userAgent)) && document.visibilityState === 'visible' && (Date.now() - lastTouchInteractionTime < 1500)) {
                                 return;
                             }
-                            handleFocusEscape('คุณกดยกเลิกโหมดเต็มหน้าจอ!');
+                            handleFocusEscape('คุณกดยกเลิกโหมดเต็มหน้าจอ!', 'fullscreen_exit');
                         }
                     }
                 });
@@ -1383,7 +1439,7 @@
                 $(window).on('blur', function() {
                     if (isPageUnloading || Date.now() < pageGracePeriodUntil) return;
                     if (!isSubmitted && !isWarningOpen && !(typeof Swal !== 'undefined' && Swal.isVisible())) {
-                        handleFocusEscape('คุณสลับหน้าจอหรือเปิดแท็บใหม่!');
+                        handleFocusEscape('คุณสลับหน้าจอหรือเปิดแท็บใหม่!', 'window_blur');
                     }
                 });
 
@@ -1392,8 +1448,10 @@
                     if (isPageUnloading || Date.now() < pageGracePeriodUntil) return;
                     if (document.visibilityState === 'hidden' || document.hidden) {
                         if (!isSubmitted && !isWarningOpen && !(typeof Swal !== 'undefined' && Swal.isVisible())) {
-                            handleFocusEscape('คุณสลับหน้าจอหรือเปิดแอปพลิเคชันอื่น!');
+                            handleFocusEscape('คุณสลับหน้าจอหรือเปิดแอปพลิเคชันอื่น!', 'visibility_hidden');
                         }
+                    } else if (document.visibilityState === 'visible') {
+                        flushPendingEscapeDuration();
                     }
                 });
 
@@ -1435,7 +1493,7 @@
                             if (isSubmitted || isWarningOpen || isPageUnloading || Date.now() < pageGracePeriodUntil) return;
                             var lostFocus = (typeof document.hasFocus === 'function' && !document.hasFocus()) || document.hidden || document.visibilityState === 'hidden';
                             if (lostFocus && !(typeof Swal !== 'undefined' && Swal.isVisible())) {
-                                handleFocusEscape('คุณเปิดหน้าสลับแอป (App Switcher) หรือออกจากหน้าจอสอบ!');
+                                handleFocusEscape('คุณเปิดหน้าสลับแอป (App Switcher) หรือออกจากหน้าจอสอบ!', 'app_switcher_gesture');
                             }
                         }, 250);
                     }
@@ -1456,13 +1514,14 @@
 
                 // 4. Returning to page from background / App Switcher
                 function checkBackgroundGap() {
+                    flushPendingEscapeDuration();
                     var now = Date.now();
                     var delta = now - lastTickTime;
                     lastTickTime = now;
                     // Use 3500ms threshold so normal mobile keyboard/rendering pauses do not trigger false positives
                     if (now > pageGracePeriodUntil && delta > 3500) {
                         if (!isSubmitted && !isWarningOpen && !(typeof Swal !== 'undefined' && Swal.isVisible())) {
-                            handleFocusEscape('คุณเปิดหน้าสลับแอป (App Switcher) หรือออกจากหน้าจอสอบ!');
+                            handleFocusEscape('คุณเปิดหน้าสลับแอป (App Switcher) หรือออกจากหน้าจอสอบ!', 'background_gap', Math.round(delta / 1000));
                         }
                     }
                 }
@@ -1488,7 +1547,7 @@
 
                     // A: Thread suspension gap (browser paused/backgrounded by iOS for > 3.5 seconds)
                     if (delta > 3500) {
-                        handleFocusEscape('คุณเปิดหน้าสลับแอป (App Switcher) หรือออกจากหน้าจอสอบ!');
+                        handleFocusEscape('คุณเปิดหน้าสลับแอป (App Switcher) หรือออกจากหน้าจอสอบ!', 'background_gap', Math.round(delta / 1000));
                         return;
                     }
 
@@ -1496,7 +1555,7 @@
                     if (typeof document.hasFocus === 'function' && !document.hasFocus()) {
                         unfocusedDuration += 200;
                         if (unfocusedDuration >= 1200) {
-                            handleFocusEscape('คุณเปิดหน้าสลับแอป (App Switcher) หรือออกจากหน้าจอสอบ!');
+                            handleFocusEscape('คุณเปิดหน้าสลับแอป (App Switcher) หรือออกจากหน้าจอสอบ!', 'focus_lost_poll');
                         }
                     } else {
                         unfocusedDuration = 0;

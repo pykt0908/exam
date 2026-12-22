@@ -467,6 +467,47 @@ class ExamStudentAttemptTest extends TestCase
         $response->assertDontSee('เข้าสู่โหมดเต็มหน้าจอเพื่อเริ่มทำข้อสอบ');
     }
 
+    public function test_focus_escape_records_detailed_audit_log_and_updates_duration()
+    {
+        $this->exam->update(['max_focus_escapes' => 3]);
+
+        $this->actingAs($this->student)
+            ->post(route('student.exam.start', $this->exam->id));
+
+        $attempt = ExamAttempt::where('user_id', $this->student->id)->where('exam_id', $this->exam->id)->first();
+
+        // 1. Trigger AJAX focus escape with event details
+        $this->actingAs($this->student)
+            ->withHeader('User-Agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1')
+            ->post(route('student.exam.focusEscape', $attempt->id), [
+                'event' => 'visibility_hidden',
+                'reason' => 'คุณสลับหน้าจอหรือเปิดแอปพลิเคชันอื่น!',
+                'visibility_state' => 'hidden',
+            ])
+            ->assertStatus(200)
+            ->assertJson(['success' => true, 'focus_escape_count' => 1]);
+
+        $attempt->refresh();
+        $this->assertCount(1, $attempt->focus_escape_logs);
+        $this->assertEquals('visibility_hidden', $attempt->focus_escape_logs[0]['event']);
+        $this->assertEquals('hidden', $attempt->focus_escape_logs[0]['visibility_state']);
+        $this->assertEquals('iPhone (Safari)', $attempt->focus_escape_logs[0]['device']);
+        $this->assertNull($attempt->focus_escape_logs[0]['duration_seconds']);
+
+        // 2. Update away duration when student returns (must NOT increment focus_escape_count)
+        $this->actingAs($this->student)
+            ->post(route('student.exam.focusEscape', $attempt->id), [
+                'update_duration' => 1,
+                'duration_seconds' => 18,
+            ])
+            ->assertStatus(200)
+            ->assertJson(['success' => true, 'focus_escape_count' => 1]);
+
+        $attempt->refresh();
+        $this->assertEquals(1, $attempt->focus_escape_count);
+        $this->assertEquals(18, $attempt->focus_escape_logs[0]['duration_seconds']);
+    }
+
     public function test_student_can_retake_expired_exam_when_eligible()
     {
         // Set exam as expired

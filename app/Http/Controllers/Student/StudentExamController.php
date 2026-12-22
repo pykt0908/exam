@@ -262,7 +262,7 @@ class StudentExamController extends Controller
         $isInitialEntry = session()->pull('exam_just_started_' . $attempt->id, false);
         $wasRefreshed = false;
 
-        $enforceFocusEscapes = config('exam.enforce_focus_escapes', false);
+        $enforceFocusEscapes = config('exam.enforce_focus_escapes', true);
 
         if ($enforceFocusEscapes && !$isInitialEntry && $exam->max_focus_escapes > 0) {
             $lastAjaxEscape = session('last_ajax_focus_escape_at_' . $attempt->id, 0);
@@ -270,6 +270,20 @@ class StudentExamController extends Controller
             if (now()->timestamp - $lastAjaxEscape >= 3) {
                 $attempt->increment('focus_escape_count');
                 $attempt->refresh();
+
+                $logs = is_array($attempt->focus_escape_logs) ? $attempt->focus_escape_logs : [];
+                $logs[] = [
+                    'at' => now()->format('Y-m-d H:i:s'),
+                    'event' => 'page_refresh',
+                    'reason' => 'รีเฟรชหน้าจอข้อสอบ',
+                    'visibility_state' => 'visible',
+                    'duration_seconds' => null,
+                    'device' => ExamAttempt::parseDeviceFromUserAgent(request()->userAgent()),
+                ];
+                if (count($logs) > 30) {
+                    $logs = array_slice($logs, -30);
+                }
+                $attempt->update(['focus_escape_logs' => $logs]);
             }
             $wasRefreshed = true;
         }
@@ -511,7 +525,7 @@ class StudentExamController extends Controller
         ]);
     }
 
-    public function recordFocusEscape(ExamAttempt $attempt)
+    public function recordFocusEscape(Request $request, ExamAttempt $attempt)
     {
         if ($attempt->user_id !== Auth::id() || $attempt->status !== 'in_progress') {
             return response()->json(['error' => 'Unauthorized'], 403);
@@ -546,8 +560,26 @@ class StudentExamController extends Controller
             }
         }
 
-        $enforceFocusEscapes = config('exam.enforce_focus_escapes', false);
+        $enforceFocusEscapes = config('exam.enforce_focus_escapes', true);
         if (!$enforceFocusEscapes) {
+            return response()->json([
+                'success' => true,
+                'focus_escape_count' => $attempt->focus_escape_count,
+            ]);
+        }
+
+        // Allow updating away-duration on the most recent log entry when the student returns
+        if ($request->boolean('update_duration')) {
+            $durationSeconds = max(0, min(7200, (int) $request->input('duration_seconds', 0)));
+            $logs = is_array($attempt->focus_escape_logs) ? $attempt->focus_escape_logs : [];
+            if (!empty($logs)) {
+                $lastIdx = count($logs) - 1;
+                if (($logs[$lastIdx]['duration_seconds'] ?? null) === null) {
+                    $logs[$lastIdx]['duration_seconds'] = $durationSeconds;
+                    $attempt->update(['focus_escape_logs' => $logs]);
+                }
+            }
+
             return response()->json([
                 'success' => true,
                 'focus_escape_count' => $attempt->focus_escape_count,
@@ -565,6 +597,39 @@ class StudentExamController extends Controller
         session(['last_ajax_focus_escape_at_' . $attempt->id => now()->timestamp]);
         $attempt->increment('focus_escape_count');
         $attempt->refresh();
+
+        $allowedEvents = [
+            'visibility_hidden',
+            'window_blur',
+            'page_refresh',
+            'app_switcher_gesture',
+            'background_gap',
+            'focus_lost_poll',
+            'fullscreen_exit',
+        ];
+        $event = (string) $request->input('event', 'unknown');
+        if (!in_array($event, $allowedEvents, true)) {
+            $event = 'unknown';
+        }
+
+        $durationInput = $request->input('duration_seconds');
+        $durationSeconds = ($durationInput !== null && $durationInput !== '')
+            ? max(0, min(7200, (int) $durationInput))
+            : null;
+
+        $logs = is_array($attempt->focus_escape_logs) ? $attempt->focus_escape_logs : [];
+        $logs[] = [
+            'at' => now()->format('Y-m-d H:i:s'),
+            'event' => $event,
+            'reason' => mb_substr((string) $request->input('reason', ''), 0, 150) ?: ExamAttempt::focusEscapeEventLabel($event),
+            'visibility_state' => mb_substr((string) $request->input('visibility_state', ''), 0, 20) ?: null,
+            'duration_seconds' => $durationSeconds,
+            'device' => ExamAttempt::parseDeviceFromUserAgent($request->userAgent()),
+        ];
+        if (count($logs) > 30) {
+            $logs = array_slice($logs, -30);
+        }
+        $attempt->update(['focus_escape_logs' => $logs]);
 
         return response()->json([
             'success' => true,
