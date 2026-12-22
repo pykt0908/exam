@@ -76,6 +76,18 @@
                     <span class="font-weight-bold">{{ $exam->duration_minutes }} นาที</span>
                 </div>
                 <div class="d-flex justify-content-between border-bottom py-1">
+                    <span class="text-secondary">วัน-เวลาเริ่มสอบ:</span>
+                    <span class="font-weight-bold {{ $exam->starts_at ? 'text-primary' : 'text-muted' }}">
+                        {{ $exam->starts_at ? $exam->starts_at->format('d/m/Y H:i น.') : 'ไม่ได้กำหนด' }}
+                    </span>
+                </div>
+                <div class="d-flex justify-content-between border-bottom py-1">
+                    <span class="text-secondary">วัน-เวลาสิ้นสุดสอบ:</span>
+                    <span class="font-weight-bold {{ $exam->ends_at ? 'text-primary' : 'text-muted' }}">
+                        {{ $exam->ends_at ? $exam->ends_at->format('d/m/Y H:i น.') : 'ไม่ได้กำหนด' }}
+                    </span>
+                </div>
+                <div class="d-flex justify-content-between border-bottom py-1">
                     <span class="text-secondary">เกณฑ์ผ่าน:</span>
                     <span class="font-weight-bold">{{ $exam->passing_percentage }}%
                         ({{ floatval($exam->total_score * $exam->passing_percentage / 100) }} คะแนน)</span>

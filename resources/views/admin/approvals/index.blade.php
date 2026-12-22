@@ -73,6 +73,20 @@
                                 <div class="font-weight-bold text-dark">{{ $exam->title }}</div>
                                 <div class="text-secondary text-sm">{{ $exam->duration_minutes }} นาที (เกณฑ์ผ่าน
                                     {{ $exam->passing_percentage }}%)</div>
+                                <div class="text-xs mt-1">
+                                    @if($exam->starts_at || $exam->ends_at)
+                                        <span class="text-primary font-weight-bold">
+                                            <i class="far fa-calendar-alt mr-1"></i>
+                                            @if($exam->starts_at && $exam->ends_at && $exam->starts_at->isSameDay($exam->ends_at))
+                                                {{ $exam->starts_at->format('d/m/Y') }} ({{ $exam->starts_at->format('H:i') }} - {{ $exam->ends_at->format('H:i') }} น.)
+                                            @else
+                                                {{ $exam->starts_at ? $exam->starts_at->format('d/m/Y H:i น.') : 'เริ่มทันที' }} - {{ $exam->ends_at ? $exam->ends_at->format('d/m/Y H:i น.') : 'ไม่จำกัดเวลา' }}
+                                            @endif
+                                        </span>
+                                    @else
+                                        <span class="text-muted"><i class="far fa-calendar-alt mr-1"></i>ไม่ได้กำหนดวัน-เวลาสอบ</span>
+                                    @endif
+                                </div>
                             </td>
                             <td class="align-middle">
                                 <div class="text-dark">{{ $exam->creator_name ?? '-' }}</div>
