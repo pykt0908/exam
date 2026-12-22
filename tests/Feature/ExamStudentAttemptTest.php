@@ -419,8 +419,9 @@ class ExamStudentAttemptTest extends TestCase
         $this->assertEquals(1, $attempt->fresh()->focus_escape_count);
     }
 
-    public function test_focus_escape_auto_submit_is_disabled_by_default()
+    public function test_focus_escape_auto_submit_can_be_disabled_via_config()
     {
+        config(['exam.enforce_focus_escapes' => false]);
         $this->exam->update(['max_focus_escapes' => 1]);
 
         $this->actingAs($this->student)
@@ -443,6 +444,27 @@ class ExamStudentAttemptTest extends TestCase
 
         $this->assertEquals(0, $attempt->fresh()->focus_escape_count);
         $this->assertEquals('in_progress', $attempt->fresh()->status);
+    }
+
+    public function test_force_fullscreen_is_disabled_by_default_even_when_exam_has_flag()
+    {
+        $this->exam->update([
+            'force_fullscreen' => true,
+            'max_focus_escapes' => 3,
+        ]);
+
+        $this->actingAs($this->student)
+            ->post(route('student.exam.start', $this->exam->id));
+
+        $attempt = ExamAttempt::where('user_id', $this->student->id)->where('exam_id', $this->exam->id)->first();
+
+        $response = $this->actingAs($this->student)
+            ->get(route('student.exam.take', [$this->exam->id, $attempt->id]));
+
+        $response->assertStatus(200);
+        $response->assertSee('var forceFullscreen = false;', false);
+        $response->assertSee('var maxFocusEscapes = 3;', false);
+        $response->assertDontSee('เข้าสู่โหมดเต็มหน้าจอเพื่อเริ่มทำข้อสอบ');
     }
 
     public function test_student_can_retake_expired_exam_when_eligible()

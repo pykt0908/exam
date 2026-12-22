@@ -101,11 +101,11 @@
                 <ul class="text-secondary pl-3 mb-4" style="line-height: 1.8; font-size: 1.05rem;">
                     <li>หลังจากกดปุ่ม "เริ่มทำข้อสอบ" ระบบจะเริ่มนับเวลาถอยหลังทันทีและไม่สามารถหยุดเวลาได้</li>
                     <li>ไม่อนุญาตให้คัดลอก (Copy) ข้อความหรือเนื้อหาใดๆ ในข้อสอบ</li>
-                    @if($exam->force_fullscreen)
+                    @if(config('exam.enforce_force_fullscreen', false) && $exam->force_fullscreen)
                         <li>ข้อสอบนี้บังคับให้เข้าทำในโหมดเต็มหน้าจอ (Fullscreen) เท่านั้น</li>
                     @endif
                     @if($exam->max_focus_escapes > 0)
-                        <li>หากคุณสลับแท็บ เปลี่ยนหน้าจอ หรือออกจากโหมดเต็มหน้าจอ เกิน {{ $exam->max_focus_escapes }} ครั้ง ระบบจะส่งข้อสอบและยุติการทำข้อสอบโดยอัตโนมัติทันที</li>
+                        <li>หากคุณสลับแท็บหรือเปลี่ยนหน้าจอ{{ config('exam.enforce_force_fullscreen', false) && $exam->force_fullscreen ? ' หรือออกจากโหมดเต็มหน้าจอ' : '' }} เกิน {{ $exam->max_focus_escapes }} ครั้ง ระบบจะส่งข้อสอบและยุติการทำข้อสอบโดยอัตโนมัติทันที</li>
                     @endif
                 </ul>
 
@@ -197,7 +197,7 @@
                 <ol class="pl-3 mt-1 mb-0 text-secondary" style="line-height: 1.45;">
                     <li>ระบบเริ่มนับเวลาถอยหลังทันทีเมื่อกดปุ่มเริ่มทำข้อสอบ และไม่สามารถหยุดเวลาได้</li>
                     <li>ไม่อนุญาตให้คัดลอก (Copy) ข้อความหรือเนื้อหาใดๆ ในข้อสอบ</li>
-                    @if($exam->force_fullscreen)
+                    @if(config('exam.enforce_force_fullscreen', false) && $exam->force_fullscreen)
                         <li>ข้อสอบนี้บังคับให้ทำในโหมดเต็มหน้าจอ (Fullscreen) เท่านั้น</li>
                     @endif
                     @if($exam->max_focus_escapes > 0)

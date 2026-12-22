@@ -578,10 +578,12 @@
                             <input type="checkbox" name="shuffle_choices" form="exam-details-form" class="custom-control-input" id="shuffle_choices_toggle" value="1" {{ ($exam->shuffle_choices ?? false) ? 'checked' : '' }}>
                             <label class="custom-control-label font-weight-bold" for="shuffle_choices_toggle">สลับตัวเลือกคำตอบสำหรับผู้สอบแต่ละคน</label>
                         </div>
+                        @if(config('exam.enforce_force_fullscreen', false))
                         <div class="custom-control custom-checkbox mb-2">
                             <input type="checkbox" name="force_fullscreen" form="exam-details-form" class="custom-control-input" id="force_fullscreen_toggle" value="1" {{ ($exam->force_fullscreen ?? false) ? 'checked' : '' }}>
                             <label class="custom-control-label font-weight-bold" for="force_fullscreen_toggle">บังคับให้สอบแบบเต็มหน้าจอ (Force Fullscreen)</label>
                         </div>
+                        @endif
                         <hr class="w-100 my-2">
                         <div class="custom-control custom-checkbox mb-2">
                             <input type="checkbox" name="show_score" form="exam-details-form" class="custom-control-input" id="show_score_toggle" value="1" {{ ($exam->show_score ?? true) ? 'checked' : '' }}>

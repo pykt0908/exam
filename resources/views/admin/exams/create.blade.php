@@ -201,12 +201,14 @@
                                 สลับตัวเลือกคำตอบแบบสุ่มสำหรับผู้สอบแต่ละคน
                             </label>
                         </div>
+                        @if(config('exam.enforce_force_fullscreen', false))
                         <div class="custom-control custom-checkbox mb-0">
                             <input type="checkbox" name="force_fullscreen" class="custom-control-input" id="force_fullscreen" value="1" {{ old('force_fullscreen') ? 'checked' : '' }}>
                             <label class="custom-control-label font-weight-normal text-dark" for="force_fullscreen">
                                 บังคับให้สอบแบบเต็มหน้าจอ (Force Fullscreen)
                             </label>
                         </div>
+                        @endif
                     </div>
                 </div>
             </div>

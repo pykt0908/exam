@@ -1163,8 +1163,8 @@
             });
 
             // Anti-Cheating & Fullscreen Enforcement
-            var forceFullscreen = {{ config('exam.enforce_focus_escapes', false) && $exam->force_fullscreen ? 'true' : 'false' }};
-            var maxFocusEscapes = {{ config('exam.enforce_focus_escapes', false) ? (int)$exam->max_focus_escapes : 0 }};
+            var forceFullscreen = {{ config('exam.enforce_force_fullscreen', false) && $exam->force_fullscreen ? 'true' : 'false' }};
+            var maxFocusEscapes = {{ config('exam.enforce_focus_escapes', true) ? (int)$exam->max_focus_escapes : 0 }};
             // Load persisted count from server so refresh does NOT reset it
             var focusEscapeCount = {{ $attempt->focus_escape_count ?? 0 }};
             var isSubmitted = false;
@@ -1274,7 +1274,7 @@
 
                     Swal.fire({
                         title: 'ทำผิดกฎการสอบ!',
-                        text: reason + ` เนื่องจากคุณออกจากหน้าจอข้อสอบหรือยกเลิกโหมดเต็มหน้าจอเกินจำนวนครั้งที่กำหนด (${maxFocusEscapes} ครั้ง) ระบบกำลังส่งข้อสอบโดยอัตโนมัติทันที!`,
+                        text: reason + ` เนื่องจากคุณออกจากหน้าจอข้อสอบ${forceFullscreen ? 'หรือยกเลิกโหมดเต็มหน้าจอ' : ''}เกินจำนวนครั้งที่กำหนด (${maxFocusEscapes} ครั้ง) ระบบกำลังส่งข้อสอบโดยอัตโนมัติทันที!`,
                         icon: 'error',
                         confirmButtonText: 'ตกลง (ส่งข้อสอบทันที)',
                         timer: 4000,
@@ -1290,7 +1290,7 @@
                         : '';
                     Swal.fire({
                         title: 'คำเตือน!',
-                        text: reason + ` ห้ามสลับหน้าจอหรือยกเลิกโหมดเต็มหน้าจอเด็ดขาด!` + remainingMsg,
+                        text: reason + ` ห้ามสลับหน้าจอ${forceFullscreen ? 'หรือยกเลิกโหมดเต็มหน้าจอ' : ''}เด็ดขาด!` + remainingMsg,
                         icon: 'warning',
                         confirmButtonText: 'ตกลง, กลับเข้าสู่การสอบ',
                         allowOutsideClick: false,
@@ -1329,7 +1329,7 @@
                         enterFullscreen();
                     }
                 });
-            @elseif($exam->force_fullscreen)
+            @elseif(config('exam.enforce_force_fullscreen', false) && $exam->force_fullscreen)
                 // Show fullscreen prompt modal immediately on page load
                 isWarningOpen = true;
                 var ipadNoticeHtml = (isIPad && !isStandalone)
