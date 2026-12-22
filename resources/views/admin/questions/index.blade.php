@@ -265,18 +265,24 @@
                         <div class="row mt-2">
                             <div class="col-6 pr-1">
                                 <div class="form-group mb-2">
-                                    <label class="font-weight-bold text-xs"><i class="far fa-calendar-plus text-primary mr-1"></i>เริ่มเปิดสอบ</label>
-                                    <input type="datetime-local" name="starts_at" class="form-control form-control-sm px-1" value="{{ old('starts_at', $exam->starts_at ? $exam->starts_at->format('Y-m-d\TH:i') : '') }}">
+                                    <label class="font-weight-bold text-xs"><i class="far fa-calendar-plus text-primary mr-1"></i>เริ่มเปิดสอบ (24 ชม.)</label>
+                                    <div class="datetime-24h-wrapper">
+                                        <input type="text" name="starts_at" class="form-control form-control-sm px-2 pr-4 datetime-picker-24h" value="{{ old('starts_at', $exam->starts_at ? $exam->starts_at->format('Y-m-d H:i') : '') }}" placeholder="เลือกวัน-เวลา" autocomplete="off">
+                                        <button type="button" class="datetime-24h-clear" title="ล้างวัน-เวลา">&times;</button>
+                                    </div>
                                 </div>
                             </div>
                             <div class="col-6 pl-1">
                                 <div class="form-group mb-2">
-                                    <label class="font-weight-bold text-xs"><i class="far fa-calendar-times text-danger mr-1"></i>ปิดระบบสอบ</label>
-                                    <input type="datetime-local" name="ends_at" class="form-control form-control-sm px-1" value="{{ old('ends_at', $exam->ends_at ? $exam->ends_at->format('Y-m-d\TH:i') : '') }}">
+                                    <label class="font-weight-bold text-xs"><i class="far fa-calendar-times text-danger mr-1"></i>ปิดระบบสอบ (24 ชม.)</label>
+                                    <div class="datetime-24h-wrapper">
+                                        <input type="text" name="ends_at" class="form-control form-control-sm px-2 pr-4 datetime-picker-24h" value="{{ old('ends_at', $exam->ends_at ? $exam->ends_at->format('Y-m-d H:i') : '') }}" placeholder="เลือกวัน-เวลา" autocomplete="off">
+                                        <button type="button" class="datetime-24h-clear" title="ล้างวัน-เวลา">&times;</button>
+                                    </div>
                                 </div>
                             </div>
                             <div class="col-12">
-                                <small class="text-muted" style="font-size: 11px;">* เว้นว่างไว้หากไม่จำกัดวันเวลาเปิด/ปิด</small>
+                                <small class="text-muted" style="font-size: 11px;">* เว้นว่างไว้หากไม่จำกัดวันเวลาเปิด/ปิด (แสดงเวลาแบบ 24 ชั่วโมง)</small>
                             </div>
                         </div>
                         <div class="form-check mt-2">
@@ -2207,4 +2213,5 @@
             }
         });
     </script>
+    @include('partials.datetime_picker_24h')
 @stop

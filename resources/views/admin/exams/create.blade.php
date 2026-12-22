@@ -244,11 +244,14 @@
                             <label class="font-weight-bold text-dark">
                                 วัน-เวลาเริ่มเปิดสอบ (Starts At)
                             </label>
-                            <input type="datetime-local" name="starts_at" class="form-control @error('starts_at') is-invalid @enderror"
-                                   value="{{ old('starts_at') }}">
-                            <small class="form-text text-muted">เว้นว่างไว้หากต้องการเปิดให้เข้าสอบได้ทันที</small>
+                            <div class="datetime-24h-wrapper">
+                                <input type="text" name="starts_at" class="form-control datetime-picker-24h pr-4 @error('starts_at') is-invalid @enderror"
+                                       value="{{ old('starts_at') }}" placeholder="เลือกวันและเวลา (ระบบ 24 ชม.)" autocomplete="off">
+                                <button type="button" class="datetime-24h-clear" title="ล้างวัน-เวลา">&times;</button>
+                            </div>
+                            <small class="form-text text-muted">เว้นว่างไว้หากต้องการเปิดให้เข้าสอบได้ทันที (เวลาแบบ 24 ชั่วโมง เช่น 09:00, 13:30)</small>
                             @error('starts_at')
-                                <span class="invalid-feedback">{{ $message }}</span>
+                                <span class="invalid-feedback d-block">{{ $message }}</span>
                             @enderror
                         </div>
 
@@ -256,11 +259,14 @@
                             <label class="font-weight-bold text-dark">
                                 วัน-เวลาปิดระบบสอบ (Ends At)
                             </label>
-                            <input type="datetime-local" name="ends_at" class="form-control @error('ends_at') is-invalid @enderror"
-                                   value="{{ old('ends_at') }}">
-                            <small class="form-text text-muted">เว้นว่างไว้หากไม่จำกัดเวลาสิ้นสุดการสอบ</small>
+                            <div class="datetime-24h-wrapper">
+                                <input type="text" name="ends_at" class="form-control datetime-picker-24h pr-4 @error('ends_at') is-invalid @enderror"
+                                       value="{{ old('ends_at') }}" placeholder="เลือกวันและเวลา (ระบบ 24 ชม.)" autocomplete="off">
+                                <button type="button" class="datetime-24h-clear" title="ล้างวัน-เวลา">&times;</button>
+                            </div>
+                            <small class="form-text text-muted">เว้นว่างไว้หากไม่จำกัดเวลาสิ้นสุดการสอบ (เวลาแบบ 24 ชั่วโมง เช่น 12:00, 16:30)</small>
                             @error('ends_at')
-                                <span class="invalid-feedback">{{ $message }}</span>
+                                <span class="invalid-feedback d-block">{{ $message }}</span>
                             @enderror
                         </div>
 
@@ -427,4 +433,5 @@
             $('#apply_title_preset_btn').on('click', updateExamTitle);
         });
     </script>
+    @include('partials.datetime_picker_24h')
 @stop
