@@ -4,6 +4,8 @@
 
 @section('meta_tags')
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="google" content="notranslate">
+    <meta name="robots" content="notranslate">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="{{ config('app.name', 'STC Exam') }}">
@@ -51,7 +53,7 @@
     </div>
 </div>
 
-<form id="examForm" action="{{ route('student.exam.submit', $attempt->id) }}" method="post">
+<form id="examForm" class="notranslate" translate="no" action="{{ route('student.exam.submit', $attempt->id) }}" method="post">
     @csrf
 
     <div class="row">
@@ -534,6 +536,14 @@
 
 @section('js')
     <script>
+        // Prevent browser auto-translation on root html & body elements
+        document.documentElement.setAttribute('translate', 'no');
+        document.documentElement.classList.add('notranslate');
+        if (document.body) {
+            document.body.setAttribute('translate', 'no');
+            document.body.classList.add('notranslate');
+        }
+
         $(document).ready(function() {
             // Mobile navigator collapse toggle
             var $navToggle = $('#mobileNavToggle');
