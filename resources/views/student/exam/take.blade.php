@@ -1435,15 +1435,19 @@
             }
 
             if (maxFocusEscapes > 0) {
-                // 1. Desktop & Window blur
-                $(window).on('blur', function() {
-                    if (isPageUnloading || Date.now() < pageGracePeriodUntil) return;
-                    if (!isSubmitted && !isWarningOpen && !(typeof Swal !== 'undefined' && Swal.isVisible())) {
-                        handleFocusEscape('คุณสลับหน้าจอหรือเปิดแท็บใหม่!', 'window_blur');
-                    }
-                });
+                var isMobileOrTablet = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || isIPad;
 
-                // 2. Mobile Visibility Change
+                // 1. Desktop Window blur ONLY (skip on mobile/tablet where address bar, autofill, or notifications fire blur while tab is still visible)
+                if (!isMobileOrTablet) {
+                    $(window).on('blur', function() {
+                        if (isPageUnloading || Date.now() < pageGracePeriodUntil) return;
+                        if (!isSubmitted && !isWarningOpen && !(typeof Swal !== 'undefined' && Swal.isVisible())) {
+                            handleFocusEscape('คุณสลับหน้าจอหรือเปิดแท็บใหม่!', 'window_blur');
+                        }
+                    });
+                }
+
+                // 2. Visibility Change (Reliable on both Mobile & Desktop - fires only when tab/app is actually hidden)
                 document.addEventListener('visibilitychange', function() {
                     if (isPageUnloading || Date.now() < pageGracePeriodUntil) return;
                     if (document.visibilityState === 'hidden' || document.hidden) {
@@ -1491,8 +1495,8 @@
                         // Verify after 250ms if the page actually lost focus or visibility (avoids false positives from palm/2-finger touch)
                         setTimeout(function() {
                             if (isSubmitted || isWarningOpen || isPageUnloading || Date.now() < pageGracePeriodUntil) return;
-                            var lostFocus = (typeof document.hasFocus === 'function' && !document.hasFocus()) || document.hidden || document.visibilityState === 'hidden';
-                            if (lostFocus && !(typeof Swal !== 'undefined' && Swal.isVisible())) {
+                            var actuallyHidden = document.hidden || document.visibilityState === 'hidden';
+                            if (actuallyHidden && !(typeof Swal !== 'undefined' && Swal.isVisible())) {
                                 handleFocusEscape('คุณเปิดหน้าสลับแอป (App Switcher) หรือออกจากหน้าจอสอบ!', 'app_switcher_gesture');
                             }
                         }, 250);
@@ -1551,8 +1555,8 @@
                         return;
                     }
 
-                    // B: document.hasFocus() check (SpringBoard or other window holds focus continuously for >= 1.2s)
-                    if (typeof document.hasFocus === 'function' && !document.hasFocus()) {
+                    // B: document.hasFocus() check (Desktop only — avoids false positives on mobile when notifications/UI chrome steal focus while page stays visible)
+                    if (!isMobileOrTablet && typeof document.hasFocus === 'function' && !document.hasFocus()) {
                         unfocusedDuration += 200;
                         if (unfocusedDuration >= 1200) {
                             handleFocusEscape('คุณเปิดหน้าสลับแอป (App Switcher) หรือออกจากหน้าจอสอบ!', 'focus_lost_poll');
