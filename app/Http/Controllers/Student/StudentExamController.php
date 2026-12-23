@@ -258,8 +258,9 @@ class StudentExamController extends Controller
             return $this->submit($attempt);
         }
 
-        // Check if this is initial entry from lobby or a page refresh/re-entry
-        $isInitialEntry = session()->pull('exam_just_started_' . $attempt->id, false);
+        // Check if this is initial entry from lobby/dashboard or a page refresh/re-entry
+        $isFromDashboard = str_contains((string) request()->headers->get('referer', ''), '/student/dashboard');
+        $isInitialEntry = session()->pull('exam_just_started_' . $attempt->id, false) || $isFromDashboard;
         $wasRefreshed = false;
 
         $enforceFocusEscapes = config('exam.enforce_focus_escapes', true);
