@@ -657,6 +657,10 @@
             var countdownEl = $('#navbar-clock');
 
             function updateTimer() {
+                if (isSubmitted) {
+                    clearInterval(timerInterval);
+                    return;
+                }
                 if (timeRemaining <= 0) {
                     clearInterval(timerInterval);
                     isSubmitted = true;
@@ -1322,6 +1326,7 @@
                 
                 if (maxFocusEscapes > 0 && focusEscapeCount >= maxFocusEscapes) {
                     isSubmitted = true;
+                    clearInterval(timerInterval);
                     timeRemaining = 0; // Bypass unanswered validation & confirm prompt
 
                     var forcedSubmitDone = false;
