@@ -891,6 +891,7 @@
                     var payloadToSent = s.pending;
                     s.pending = null;
                     s.inFlight = true;
+                    var hadError = false;
 
                     var postData = $.extend({
                         _token: csrfToken,
@@ -908,13 +909,23 @@
                             markNavPending(qid, false);
                         },
                         error: function (xhr) {
+                            hadError = true;
                             console.error("Save answer failed for question " + qid, xhr);
-                            if (xhr.status === 403 && xhr.responseJSON && xhr.responseJSON.ineligible) {
-                                showRevokedEligibility(xhr.responseJSON.reason);
+                            if (xhr.status === 403) {
+                                if (xhr.responseJSON && xhr.responseJSON.ineligible) {
+                                    showRevokedEligibility(xhr.responseJSON.reason);
+                                }
+                                // Do not retry 403 (exam already completed or unauthorized)
+                                markNavPending(qid, false);
                                 return;
                             }
                             if (xhr.status === 419) {
                                 showSessionExpired();
+                                return;
+                            }
+                            if (xhr.status === 422) {
+                                // Do not retry validation errors
+                                markNavPending(qid, false);
                                 return;
                             }
 
@@ -923,18 +934,21 @@
                                 s.pending = payloadToSent;
                             }
 
-                            // Exponential backoff retry (1s, 2s, 4s, up to 8s)
-                            var delay = Math.min(1000 * Math.pow(2, retryAttempt), 8000);
-                            setTimeout(function () {
-                                if (!s.inFlight && s.pending) {
-                                    flush(qid, retryAttempt + 1);
-                                }
-                            }, delay);
+                            // Exponential backoff retry (1s, 2s, 4s, 8s, max 5 retries)
+                            if (retryAttempt < 5) {
+                                var delay = Math.min(1000 * Math.pow(2, retryAttempt), 8000);
+                                setTimeout(function () {
+                                    if (!s.inFlight && s.pending) {
+                                        flush(qid, retryAttempt + 1);
+                                    }
+                                }, delay);
+                            }
                         },
                         complete: function () {
                             s.inFlight = false;
                             updateSaveIndicator();
-                            if (s.pending) {
+                            // Only immediately flush if a newer answer arrived while in-flight (not on error retry)
+                            if (!hadError && s.pending) {
                                 flush(qid, 0);
                             }
                         }
